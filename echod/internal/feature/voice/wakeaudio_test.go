@@ -44,7 +44,7 @@ func TestFeaturesAdvertisesWakeWordAudio(t *testing.T) {
 	}
 }
 
-// decodedWakeFields parses unknown fields 6-10 from a VoiceAssistantRequest after a proto round trip.
+// decodedWakeFields parses wire fields 6-10 from a VoiceAssistantRequest after a proto round trip.
 type decodedWakeFields struct {
 	seen        map[protowire.Number]bool
 	id          string
@@ -116,7 +116,14 @@ func decodeWakeFields(t *testing.T, raw []byte) decodedWakeFields {
 			out.audioBytes2 = uint32(v)
 			raw = raw[m:]
 		default:
-			t.Fatalf("unexpected unknown field %d (type %d)", num, typ)
+			if num < 1 || num > 5 {
+				t.Fatalf("unexpected field %d (type %d)", num, typ)
+			}
+			m := protowire.ConsumeFieldValue(num, typ, raw)
+			if m < 0 {
+				t.Fatal(protowire.ParseError(m))
+			}
+			raw = raw[m:]
 		}
 	}
 	return out
@@ -153,7 +160,7 @@ func TestWakeStartRequestWireRoundTrip(t *testing.T) {
 			as.GetVolumeMultiplier() != wantAS.GetVolumeMultiplier() {
 			t.Fatalf("audio settings: %+v, want %+v", as, wantAS)
 		}
-		f := decodeWakeFields(t, []byte(got.ProtoReflect().GetUnknown()))
+		f := decodeWakeFields(t, wireBytes)
 		if !f.seen[fieldWakeWordID] || f.id != "okay_nabu" {
 			t.Errorf("field 6 wake_word_id = %q (seen %v)", f.id, f.seen[fieldWakeWordID])
 		}
@@ -187,7 +194,7 @@ func TestWakeStartRequestWireRoundTrip(t *testing.T) {
 		if err := proto.Unmarshal(wireBytes, &got); err != nil {
 			t.Fatal(err)
 		}
-		f := decodeWakeFields(t, []byte(got.ProtoReflect().GetUnknown()))
+		f := decodeWakeFields(t, wireBytes)
 		if !f.seen[fieldWakeWordID] || !f.seen[fieldWakeWordAudioBytes] {
 			t.Fatalf("missing required fields 6/7: %+v", f.seen)
 		}
@@ -210,7 +217,7 @@ func TestWakeStartRequestWireRoundTrip(t *testing.T) {
 		if err := proto.Unmarshal(wireBytes, &got); err != nil {
 			t.Fatal(err)
 		}
-		f := decodeWakeFields(t, []byte(got.ProtoReflect().GetUnknown()))
+		f := decodeWakeFields(t, wireBytes)
 		if f.seen[fieldWakeWordProbability] || f.seen[fieldWakeWordProbabilityCutoff] || f.seen[fieldWakeWordAudioBytes2] {
 			t.Fatalf("zero fields were encoded: %+v", f.seen)
 		}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"math"
 	"time"
 
 	esphome "github.com/ygelfand/go-esphome-device"
@@ -54,7 +53,7 @@ const wakeAudioMin = 1 * time.Second
 const crossingWindow = 5 * time.Second
 
 // Field numbers on VoiceAssistantRequest (ID 90) added for Home Assistant 2026.12 Voice Support,
-// encoded as unknown fields until go-esphome-device carries them.
+// retained for wire-format regression tests.
 const (
 	fieldWakeWordID                protowire.Number = 6
 	fieldWakeWordAudioBytes        protowire.Number = 7
@@ -318,44 +317,18 @@ func (c *conversation) wakeAudioDuration(at time.Time, after time.Duration) time
 	return d
 }
 
-// encodeWakeRequestFields wire-encodes VoiceAssistantRequest fields 6 through 10, omitting zero
-// values as proto3 does.
-func encodeWakeRequestFields(w wakeStart) []byte {
-	var b []byte
-	if w.id != "" {
-		b = protowire.AppendTag(b, fieldWakeWordID, protowire.BytesType)
-		b = protowire.AppendString(b, w.id)
-	}
-	if w.audioBytes > 0 {
-		b = protowire.AppendTag(b, fieldWakeWordAudioBytes, protowire.VarintType)
-		b = protowire.AppendVarint(b, uint64(w.audioBytes))
-	}
-	if w.probability > 0 {
-		b = protowire.AppendTag(b, fieldWakeWordProbability, protowire.Fixed32Type)
-		b = protowire.AppendFixed32(b, math.Float32bits(w.probability))
-	}
-	if w.cutoff > 0 {
-		b = protowire.AppendTag(b, fieldWakeWordProbabilityCutoff, protowire.Fixed32Type)
-		b = protowire.AppendFixed32(b, math.Float32bits(w.cutoff))
-	}
-	if w.audioBytes2 > 0 {
-		b = protowire.AppendTag(b, fieldWakeWordAudioBytes2, protowire.VarintType)
-		b = protowire.AppendVarint(b, uint64(w.audioBytes2))
-	}
-	return b
-}
-
-// wakeStartRequest builds the VoiceAssistantRequest for a turn with wake word audio.
+// wakeStartRequest builds the native wake word audio request.
 func wakeStartRequest(w wakeStart) *api.VoiceAssistantRequest {
-	req := &api.VoiceAssistantRequest{
-		Start:          true,
-		WakeWordPhrase: w.phrase,
-		AudioSettings:  audioSettings(),
+	return &api.VoiceAssistantRequest{
+		Start:                     true,
+		WakeWordPhrase:            w.phrase,
+		AudioSettings:             audioSettings(),
+		WakeWordId:                w.id,
+		WakeWordAudioBytes:        w.audioBytes,
+		WakeWordAudioBytes2:       w.audioBytes2,
+		WakeWordProbability:       max(float32(0), w.probability),
+		WakeWordProbabilityCutoff: max(float32(0), w.cutoff),
 	}
-	if extra := encodeWakeRequestFields(w); len(extra) > 0 {
-		req.ProtoReflect().SetUnknown(extra)
-	}
-	return req
 }
 
 // errWakeAudioChanged is returned by startWithWake when Home Assistant stopped asking for wake

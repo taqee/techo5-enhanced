@@ -8,4 +8,4 @@ package api
 // The device does not run ESPHome, so there is nothing to update; reporting the release whose native
 // API and proxy messages the daemon speaks keeps that notice away. Raise it when Home Assistant raises
 // its bar and the daemon has been checked against that release's API.
-const ESPHomeCompat = "2026.5.1"
+const ESPHomeCompat = "2026.12.0"
