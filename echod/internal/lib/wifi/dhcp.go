@@ -182,15 +182,17 @@ func startDHCP() bool {
 		}
 		script = dhcpOwn
 	}
-	// -B asks for the answers broadcast. Sent to the device, an answer has to be resolved first to an
-	// address it does not have yet, and an Omada gateway that still had the device under another network
-	// never sent them at all; broadcast, they arrived at once (2026-11-30). Every udhcpc TECHO5 starts
-	// asks so (techo5-lib.sh, boot.sh, techo5-net). -x hostname and -F send the device's name, as
-	// those do (t5_dhcp_args), so a client started here does not drop the name from the router's
-	// list of leases and its DNS. -O ntpsrv asks for the network's time servers (option 42).
+	// Keep the boot client policy: most boards request broadcast replies, but Cheesecake
+	// permits unicast after intermittent broadcast DHCP failures on that board.
+	// Send the device name and request the network's time servers in either case.
 	host := dhcpHostname()
-	if err := startDHC("-i", iface(), "-B", "-b", "-R", "-t", "10", "-p", dhcpPid,
-		"-x", "hostname:"+host, "-F", host, "-O", "ntpsrv", "-s", script); err != nil {
+	args := []string{"-i", iface()}
+	if layout.Board != "cheesecake" {
+		args = append(args, "-B")
+	}
+	args = append(args, "-b", "-R", "-t", "10", "-p", dhcpPid,
+		"-x", "hostname:"+host, "-F", host, "-O", "ntpsrv", "-s", script)
+	if err := startDHC(args...); err != nil {
 		slog.Warn("wifi: starting the DHCP client failed", "err", err)
 		return false
 	}

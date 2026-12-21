@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/HuskerMinion/techo5/echod/internal/layout"
 )
 
 // A device that booted with no network has no DHCP client: one is started, with the boot's arguments
@@ -34,7 +36,11 @@ func TestADHCPClientIsStartedWhenNoneRuns(t *testing.T) {
 		t.Fatal("no client was started with none running")
 	}
 	// The device's name goes with it, as the boot's client sends it (t5_dhcp_args).
-	want := "-i wlan0 -B -b -R -t 10 -p " + dhcpPid + " -x hostname:anna-s-room -F anna-s-room -O ntpsrv -s " + dhcpOwn
+	want := "-i wlan0"
+	if layout.Board != "cheesecake" {
+		want += " -B"
+	}
+	want += " -b -R -t 10 -p " + dhcpPid + " -x hostname:anna-s-room -F anna-s-room -O ntpsrv -s " + dhcpOwn
 	if strings.Join(ran, " ") != want {
 		t.Fatalf("started with %q, want %q", strings.Join(ran, " "), want)
 	}
