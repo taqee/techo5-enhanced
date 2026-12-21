@@ -1,3 +1,55 @@
+# TECHO5 Enhanced
+
+An independent community fork of TECHO5, focused on enhanced support for the Amazon Echo Dot 5th Gen with Clock (`cheesecake`).
+
+## Enhancements
+
+- Echo Dot 5th Gen with Clock hardware support.
+- Adaptive LED matrix brightness with smooth transitions.
+- Ambient light sensor exposed to Home Assistant.
+- Configurable minimum and maximum brightness.
+- Night mode and adjustable night brightness.
+- 12-hour and 24-hour clock formats.
+- Custom display text.
+- Optimized boot and background DHCP handling.
+- Updated Go dependencies and security fixes.
+- Updated ESPHome native API compatibility.
+
+## Project repositories
+
+- [TECHO5 Enhanced](https://github.com/taqee/techo5-enhanced)
+- [TECHO5 Enhanced Dot](https://github.com/taqee/techo5-enhanced-dot)
+
+## Development status
+
+Experimental community firmware. Cheesecake support is under active development.
+The V5 daemon has passed local Go tests but is awaiting device validation.
+Independent signed OTA releases are planned but not yet available.
+Other upstream device targets have not been independently validated by this fork.
+
+## Credits and licensing
+
+This project builds upon the work of:
+
+- [HuskerMinion / TECHO5](https://github.com/HuskerMinion/techo5)
+- [HuskerMinion / TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot)
+- [graetzu / TECHO5 Cheesecake](https://github.com/graetzu/techo5-cheesecake)
+- [Yuri Gelfand / EchoLocal](https://github.com/ygelfand/echolocal)
+- [Gamer92000 / Firebreak](https://github.com/Gamer92000/firebreak)
+
+Original copyright notices and licenses are retained.
+See LICENSE and LICENSE.cheesecake.
+Kernel module licensing follows the applicable GPL-2.0 notices.
+
+---
+
+## Original upstream documentation
+
+The following documentation is retained from the original project.
+Its release links and installation instructions refer to upstream TECHO5.
+
+---
+
 <p align="center">
   <img src="logo/TECHO5_logo.png" alt="TECHO5" width="220">
 </p>
