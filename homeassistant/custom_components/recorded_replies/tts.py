@@ -62,12 +62,14 @@ class RecordedRepliesEntity(TextToSpeechEntity):
         if path := self._library.find(message):
             return "wav", await self._library.async_read(path)
         try:
-            return await self._async_fallback_speech(message)
+            extension, data = await self._async_fallback_speech(message)
         except Exception as err:
             if not (path := self._library.find_fallback()):
                 raise
             _LOGGER.warning("Voice failed, playing %s instead: %s", path.name, err)
             return "wav", await self._library.async_read(path)
+        await self._library.async_save(message, extension, data)
+        return extension, data
 
     async def _async_fallback_speech(self, message: str) -> TtsAudioType:
         """Speak with the other engine, through its own cache."""

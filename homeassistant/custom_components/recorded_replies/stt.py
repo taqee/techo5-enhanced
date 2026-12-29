@@ -35,11 +35,13 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
     area_registry as ar,
     config_validation as cv,
+    device_registry as dr,
     entity_registry as er,
 )
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_TERMS, DEFAULT_TERMS, DOMAIN, SERVICE_TEST_STT
+from .library import normalize
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +54,11 @@ NAME_DOMAINS = {"light", "climate", "fan"}
 # Quieter than this from start to end, and there is nothing to transcribe.
 SILENCE_DBFS = -55
 MAX_PAGES = 100
+# Names nobody says in an Arabic command: Latin letters, digits, wiring labels.
+NOT_SPOKEN = re.compile(r"[A-Za-z0-9٠-٩]|كونترولر")
+# Two ways to say one word: sending both would only use up places.
+SAME = {"اثنين": "ثنين"}
+HAMZA = re.compile("[أإآ]")
 SAMPLES = ("silence", "hiss", "noise", "bursts", "mumble")
 
 
@@ -65,7 +72,10 @@ async def async_setup_entry(
     async_add_entities([entity])
 
     async def test_stt(call: ServiceCall) -> ServiceResponse:
-        return {"results": await entity.async_test(call.data)}
+        return {
+            "results": await entity.async_test(call.data),
+            "saved_terms": entity.terms(),
+        }
 
     hass.services.async_register(
         DOMAIN,
@@ -89,6 +99,23 @@ async def async_setup_entry(
     entry.async_on_unload(
         lambda: hass.services.async_remove(DOMAIN, SERVICE_TEST_STT)
     )
+
+
+def _bare(word: str) -> str:
+    """Return a word without its article."""
+    return word.removeprefix("ال")
+
+
+def unique_spoken(words: list[str]) -> list[str]:
+    """Keep one spelling of names that sound the same, the one with a hamza."""
+    out: dict[str, str] = {}
+    for word in words:
+        key = " ".join(SAME.get(w, w) for w in map(_bare, normalize(word).split()))
+        if key not in out:
+            out[key] = word
+        elif len(HAMZA.findall(word)) > len(HAMZA.findall(out[key])):
+            out[key] = word
+    return list(out.values())
 
 
 def clean_terms(terms: list[str]) -> list[str]:
@@ -189,16 +216,35 @@ class KeytermSTT(stt.SpeechToTextEntity):
         words = list(self._entry.options.get(CONF_TERMS, DEFAULT_TERMS))
         if not words:
             return []  # an empty list in the options turns key terms off
-        for area in ar.async_get(self.hass).async_list_areas():
-            words.append(area.name)
-        registry = er.async_get(self.hass)
+        areas = ar.async_get(self.hass)
+        words.extend(area.name for area in areas.async_list_areas())
+        entities = er.async_get(self.hass)
+        devices = dr.async_get(self.hass)
+        spoken: list[str] = []
+        rooms: dict[str, dict[str, None]] = {}
         for state in self.hass.states.async_all(NAME_DOMAINS):
             if not async_should_expose(self.hass, "conversation", state.entity_id):
                 continue
-            words.append(state.name)
-            if known := registry.async_get(state.entity_id):
-                words.extend(a for a in known.aliases if isinstance(a, str))
-        return clean_terms(words)
+            names, area_id = [state.name], None
+            if known := entities.async_get(state.entity_id):
+                names.extend(a for a in known.aliases if isinstance(a, str))
+                area_id = known.area_id
+                if not area_id and known.device_id:
+                    if device := devices.async_get(known.device_id):
+                        area_id = device.area_id
+            names = [name for name in names if NOT_SPOKEN.search(name) is None]
+            spoken.extend(names)
+            if area_id and (area := areas.async_get_area(area_id)):
+                for name in names:
+                    rooms.setdefault(name, {})[area.name] = None
+        # A name used in several rooms needs its room said, and the engine tends
+        # to lose one of the two unless it knows the whole phrase.
+        shared = sorted(
+            (item for item in rooms.items() if len(item[1]) > 1),
+            key=lambda item: -len(item[1]),
+        )
+        phrases = [f"{name} ب{room}" for name, where in shared for room in where]
+        return clean_terms(unique_spoken(words + spoken + phrases))
 
     async def async_process_audio_stream(
         self, metadata: stt.SpeechMetadata, stream: AsyncIterable[bytes]

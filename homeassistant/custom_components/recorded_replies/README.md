@@ -15,6 +15,11 @@ integration, for example Google AI TTS.
 A recording named `احتياط` (or `fallback`) plays when the other voice fails, for
 example when its daily quota has run out.
 
+Replies spoken by the other voice are saved in `/media/replies/saved` and play from
+there afterwards, so each one is generated once. `index.json` there lists the exact
+text of every file. A recording of your own
+with the same name wins. Delete the files there after changing the other voice.
+
 Assist normally beeps instead of speaking when everything a command changed is
 in the speaker's own area. With this integration it plays the recording when
 there is one. That relies on a Home Assistant internal (checked on 2026.12.3);
@@ -31,7 +36,8 @@ With Home Assistant's ElevenLabs integration set up, this integration also adds 
 speech-to-text entity, "تحويل صوت بكلمات البيت". It uses that integration's
 connection and sends the words your home uses as key terms: the list in the
 options, your rooms, and the lights, climate devices and fans exposed to Assist.
-Switches are never sent. ElevenLabs charges 20% more for requests with key terms.
+Switches are never sent, and neither are names with Latin letters or digits. A
+name used in several rooms is also sent with each room. At most 100 are sent. ElevenLabs charges 20% more for requests with key terms.
 
 Pick it under Settings > Voice assistants > Speech-to-text. Leave the word list in
 the options empty to send no words.
