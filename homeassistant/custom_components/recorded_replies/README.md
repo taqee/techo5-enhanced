@@ -24,3 +24,18 @@ The integration also adds a cooling command (`RecordedRepliesCooling`), used by
 `homeassistant/custom_sentences/ar/iraqi.yaml`: it sets cool mode, where Home
 Assistant's own "turn on" may pick heating. `homeassistant/examples/announcements.yaml`
 has draft automations for spoken announcements.
+
+## Speech-to-text with your own words
+
+With Home Assistant's ElevenLabs integration set up, this integration also adds a
+speech-to-text entity, "تحويل صوت بكلمات البيت". It uses that integration's
+connection and sends the words your home uses as key terms: the list in the
+options, your rooms, and the lights, climate devices and fans exposed to Assist.
+Switches are never sent. ElevenLabs charges 20% more for requests with key terms.
+
+Pick it under Settings > Voice assistants > Speech-to-text. Leave the word list in
+the options empty to send no words.
+
+`recorded_replies.test_stt` sends made-up noises, or a recording, to ElevenLabs and
+returns what it heard. Run it with and without `terms` to see whether the words
+make it hear commands that nobody said.

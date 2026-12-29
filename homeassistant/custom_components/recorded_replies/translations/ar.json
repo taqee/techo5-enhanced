@@ -11,5 +11,40 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "كلمات متوقعة",
+        "description": "تنرسل لـ ElevenLabs ويا كل أمر، ووياها أسماء الغرف والإنارات والتبريد والمراوح المضافة للمساعد. خليها فارغة حتى ما تنرسل كلمات.",
+        "data": {
+          "terms": "الكلمات"
+        }
+      }
+    }
+  },
+  "services": {
+    "test_stt": {
+      "name": "Test speech-to-text",
+      "description": "Sends made-up noise, or a recording, to ElevenLabs and returns what it heard. Uses your ElevenLabs credits.",
+      "fields": {
+        "samples": {
+          "name": "Noises",
+          "description": "Which noises to send. All of them when empty."
+        },
+        "audio": {
+          "name": "Recording",
+          "description": "A base64 WAV file: 16 kHz, 16-bit, mono."
+        },
+        "terms": {
+          "name": "Words",
+          "description": "Words to use instead of the saved ones. An empty list sends none."
+        },
+        "language": {
+          "name": "Language",
+          "description": "Language code."
+        }
+      }
+    }
   }
 }

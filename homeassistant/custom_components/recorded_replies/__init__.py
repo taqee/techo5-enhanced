@@ -14,6 +14,8 @@ from .library import ReplyLibrary
 
 _LOGGER = logging.getLogger(__name__)
 
+PLATFORMS = [Platform.STT, Platform.TTS]
+
 type RecordedRepliesConfigEntry = ConfigEntry[ReplyLibrary]
 
 
@@ -30,7 +32,7 @@ async def async_setup_entry(
     entry.async_on_unload(_prefer_recording_over_beep(library))
     intent.async_register(hass, CoolingIntent())
     entry.async_on_unload(lambda: intent.async_remove(hass, INTENT_COOLING))
-    await hass.config_entries.async_forward_entry_setups(entry, [Platform.TTS])
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
@@ -38,7 +40,7 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: RecordedRepliesConfigEntry
 ) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, [Platform.TTS])
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 def _prefer_recording_over_beep(library: ReplyLibrary):

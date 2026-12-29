@@ -1,0 +1,304 @@
+"""Speech-to-text through ElevenLabs with the words this home uses.
+
+Home Assistant's own ElevenLabs integration cannot send key terms. This entity
+borrows its connection (and so its API key) and adds them to every request.
+"""
+
+from __future__ import annotations
+
+import array
+import base64
+import binascii
+from collections.abc import AsyncIterable
+import io
+import logging
+import math
+import random
+import re
+import sys
+import time
+from typing import Any
+import wave
+
+import voluptuous as vol
+
+from homeassistant.components import stt
+from homeassistant.components.homeassistant.exposed_entities import async_should_expose
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import (
+    area_registry as ar,
+    config_validation as cv,
+    entity_registry as er,
+)
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .const import CONF_TERMS, DEFAULT_TERMS, DOMAIN, SERVICE_TEST_STT
+
+_LOGGER = logging.getLogger(__name__)
+
+RATE = 16000
+# Over 100 terms, ElevenLabs bills every request as at least 20 seconds.
+MAX_TERMS = 100
+# Names of these are sent as terms. Switches are left out on purpose: a pump or
+# a heater should not become a word the engine is waiting to hear.
+NAME_DOMAINS = {"light", "climate", "fan"}
+# Quieter than this from start to end, and there is nothing to transcribe.
+SILENCE_DBFS = -55
+SAMPLES = ("silence", "hiss", "noise", "bursts", "mumble")
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the entity and the test action."""
+    entity = KeytermSTT(entry)
+    async_add_entities([entity])
+
+    async def test_stt(call: ServiceCall) -> ServiceResponse:
+        return {"results": await entity.async_test(call.data)}
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_TEST_STT,
+        test_stt,
+        schema=vol.Schema(
+            {
+                vol.Optional("samples"): vol.All(cv.ensure_list, [vol.In(SAMPLES)]),
+                vol.Optional("audio"): cv.string,
+                vol.Optional("terms"): vol.All(cv.ensure_list, [cv.string]),
+                vol.Optional("language", default="ar"): cv.string,
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    entry.async_on_unload(
+        lambda: hass.services.async_remove(DOMAIN, SERVICE_TEST_STT)
+    )
+
+
+def clean_terms(terms: list[str]) -> list[str]:
+    """Drop what ElevenLabs refuses, and repeats, keeping the order."""
+    out: dict[str, None] = {}
+    for term in terms:
+        term = " ".join(re.sub(r"[<>{}\[\]\\]", " ", term).split())
+        if term and len(term) < 50 and len(term.split()) <= 5:
+            out[term] = None
+    return list(out)[:MAX_TERMS]
+
+
+def loudest_dbfs(pcm: bytes) -> float:
+    """Return the level of the loudest 30 ms of 16-bit audio."""
+    samples = array.array("h", pcm[: len(pcm) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    step = RATE * 30 // 1000
+    best = 0.0
+    for i in range(0, len(samples), step):
+        part = samples[i : i + step]
+        best = max(best, sum(s * s for s in part) / len(part))
+    return 10 * math.log10(best / 32768**2) if best else -120.0
+
+
+class KeytermSTT(stt.SpeechToTextEntity):
+    """ElevenLabs speech-to-text with key terms."""
+
+    _attr_name = "تحويل صوت بكلمات البيت"
+
+    def __init__(self, entry: ConfigEntry) -> None:
+        """Remember the entry that holds the terms."""
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_stt"
+
+    @property
+    def supported_languages(self) -> list[str]:
+        """Return the languages."""
+        return ["ar", "ar-IQ"]
+
+    @property
+    def supported_formats(self) -> list[stt.AudioFormats]:
+        """Return the formats."""
+        return [stt.AudioFormats.WAV]
+
+    @property
+    def supported_codecs(self) -> list[stt.AudioCodecs]:
+        """Return the codecs."""
+        return [stt.AudioCodecs.PCM]
+
+    @property
+    def supported_bit_rates(self) -> list[stt.AudioBitRates]:
+        """Return the bit rates."""
+        return [stt.AudioBitRates.BITRATE_16]
+
+    @property
+    def supported_sample_rates(self) -> list[stt.AudioSampleRates]:
+        """Return the sample rates."""
+        return [stt.AudioSampleRates.SAMPLERATE_16000]
+
+    @property
+    def supported_channels(self) -> list[stt.AudioChannels]:
+        """Return the channels."""
+        return [stt.AudioChannels.CHANNEL_MONO]
+
+    def terms(self) -> list[str]:
+        """Return the words from the options, then rooms and exposed devices."""
+        words = list(self._entry.options.get(CONF_TERMS, DEFAULT_TERMS))
+        if not words:
+            return []  # an empty list in the options turns key terms off
+        for area in ar.async_get(self.hass).async_list_areas():
+            words.append(area.name)
+        registry = er.async_get(self.hass)
+        for state in self.hass.states.async_all(NAME_DOMAINS):
+            if not async_should_expose(self.hass, "conversation", state.entity_id):
+                continue
+            words.append(state.name)
+            if known := registry.async_get(state.entity_id):
+                words.extend(a for a in known.aliases if isinstance(a, str))
+        return clean_terms(words)
+
+    async def async_process_audio_stream(
+        self, metadata: stt.SpeechMetadata, stream: AsyncIterable[bytes]
+    ) -> stt.SpeechResult:
+        """Transcribe one request."""
+        audio = b"".join([chunk async for chunk in stream])
+        failed = stt.SpeechResult(None, stt.SpeechResultState.ERROR)
+        level = await self.hass.async_add_executor_job(loudest_dbfs, audio)
+        if level < SILENCE_DBFS:
+            _LOGGER.debug("Nothing but silence (%.0f dBFS), not sent", level)
+            return failed
+        try:
+            answer = await self._transcribe(audio, metadata.language, self.terms())
+        except Exception as err:  # noqa: BLE001 - the SDK's errors are not ours
+            _LOGGER.error("ElevenLabs request failed: %s", describe(err))
+            return failed
+        _LOGGER.debug("Heard %s", answer)
+        if not re.search(r"\w", answer["text"]):
+            return failed
+        return stt.SpeechResult(answer["text"], stt.SpeechResultState.SUCCESS)
+
+    async def _transcribe(
+        self, audio: bytes, language: str, terms: list[str]
+    ) -> dict[str, Any]:
+        """Send audio, once more without the terms if they are the problem."""
+        entries = self.hass.config_entries.async_loaded_entries("elevenlabs")
+        if not entries:
+            raise ServiceValidationError("The ElevenLabs integration is not set up")
+        data = entries[0].runtime_data
+        request: dict[str, Any] = {
+            "model_id": data.stt_model,
+            "file_format": "pcm_s16le_16",
+            "language_code": language.split("-")[0],
+            "tag_audio_events": False,
+            "num_speakers": 1,
+            "diarize": False,
+        }
+        start = time.monotonic()
+        extra = {"keyterms": terms} if terms else {}
+        try:
+            result = await data.client.speech_to_text.convert(
+                file=io.BytesIO(audio), **request, **extra
+            )
+        except Exception as err:  # noqa: BLE001
+            if not terms or getattr(err, "status_code", None) not in (400, 422):
+                raise
+            _LOGGER.warning("Key terms refused, sent without: %s", describe(err))
+            terms = []
+            result = await data.client.speech_to_text.convert(
+                file=io.BytesIO(audio), **request
+            )
+        scores = [w.logprob for w in result.words or [] if w.type == "word"]
+        return {
+            "text": (result.text or "").strip(),
+            "lowest_logprob": round(min(scores), 2) if scores else None,
+            "seconds": round(time.monotonic() - start, 2),
+            "terms": len(terms),
+        }
+
+    async def async_test(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        """Transcribe made-up noises, or a given recording."""
+        terms = clean_terms(data["terms"]) if "terms" in data else self.terms()
+        clips: dict[str, bytes] = {}
+        if "audio" in data:
+            clips["audio"] = read_wav(data["audio"])
+        for name in data.get("samples", [] if clips else SAMPLES):
+            clips[name] = await self.hass.async_add_executor_job(make_sample, name)
+        results = []
+        for name, pcm in clips.items():
+            row: dict[str, Any] = {
+                "sample": name,
+                "dbfs": round(
+                    await self.hass.async_add_executor_job(loudest_dbfs, pcm), 1
+                ),
+            }
+            try:
+                row |= await self._transcribe(pcm, data["language"], terms)
+            except ServiceValidationError:
+                raise
+            except Exception as err:  # noqa: BLE001
+                row["error"] = describe(err)
+            results.append(row)
+        return results
+
+
+def describe(err: Exception) -> str:
+    """Name an error without printing its request or headers."""
+    status = getattr(err, "status_code", None)
+    return f"{type(err).__name__} {status}" if status else type(err).__name__
+
+
+def read_wav(encoded: str) -> bytes:
+    """Return the samples of a base64 WAV file (16 kHz, 16-bit, mono)."""
+    try:
+        with wave.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as wav:
+            if (wav.getframerate(), wav.getsampwidth(), wav.getnchannels()) == (
+                RATE,
+                2,
+                1,
+            ):
+                return wav.readframes(wav.getnframes())
+    except (binascii.Error, wave.Error, EOFError) as err:
+        raise ServiceValidationError("audio is not a base64 WAV file") from err
+    raise ServiceValidationError("audio must be 16 kHz, 16-bit, mono")
+
+
+def make_sample(name: str) -> bytes:
+    """Make 2.5 seconds that hold no words."""
+    rng = random.Random(name)
+
+    def beat(t: float) -> float:
+        return math.sin(math.pi * ((t - 0.5) * 4 % 1)) if 0.5 < t < 1.7 else 0.0
+
+    def buzz(t: float) -> float:
+        return sum(
+            math.exp(-(((130 * k - 600) / 250) ** 2)) * math.sin(math.tau * 130 * k * t)
+            for k in range(1, 12)
+        )
+
+    def value(t: float) -> float:
+        rnd = rng.uniform(-1, 1)
+        return {
+            "silence": lambda: 0.0,
+            "hiss": lambda: rnd * 0.015,
+            "noise": lambda: rnd * 0.15,
+            "bursts": lambda: rnd * (0.2 * beat(t) + 0.005),
+            "mumble": lambda: 0.12 * beat(t) * buzz(t) + rnd * 0.005,
+        }[name]()
+
+    pcm = array.array(
+        "h",
+        (
+            int(max(-1.0, min(1.0, value(i / RATE))) * 32767)
+            for i in range(int(RATE * 2.5))
+        ),
+    )
+    if sys.byteorder == "big":
+        pcm.byteswap()
+    return pcm.tobytes()

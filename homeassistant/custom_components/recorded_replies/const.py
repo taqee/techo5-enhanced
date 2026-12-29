@@ -5,6 +5,18 @@ DOMAIN = "recorded_replies"
 CONF_ENGINE = "engine"
 CONF_LANGUAGE = "language"
 CONF_VOICE = "voice"
+CONF_TERMS = "terms"
+
+SERVICE_TEST_STT = "test_stt"
+
+# Words speech-to-text should expect, on top of the names of rooms and devices.
+# Single words, not whole commands: a list of whole commands is easier to
+# mistake for something that was said.
+DEFAULT_TERMS = [
+    "طفي", "شغل", "ولع", "الإنارة", "الضوة", "الإنارات", "التبريد", "السبلت",
+    "المروحة", "سبوت", "تعليق", "مؤقت", "دقايق", "شلون الطقس", "شكد الحرارة",
+    "شنو الأخبار", "شلونك",
+]
 
 # Folder inside the first media directory (/media/replies on Home Assistant OS).
 FOLDER = "replies"
