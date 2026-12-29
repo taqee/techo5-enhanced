@@ -23,7 +23,10 @@ import wave
 import voluptuous as vol
 
 from homeassistant.components import stt
-from homeassistant.components.homeassistant.exposed_entities import async_should_expose
+from homeassistant.components.homeassistant.exposed_entities import (
+    async_expose_entity,
+    async_should_expose,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import (
     HomeAssistant,
@@ -39,8 +42,9 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.service import async_register_admin_service
 
-from .const import CONF_TERMS, DEFAULT_TERMS, DOMAIN, SERVICE_TEST_STT
+from .const import CONF_TERMS, DEFAULT_TERMS, DOMAIN, SERVICE_EXPOSE, SERVICE_TEST_STT
 from .library import normalize
 
 _LOGGER = logging.getLogger(__name__)
@@ -99,6 +103,39 @@ async def async_setup_entry(
     entry.async_on_unload(
         lambda: hass.services.async_remove(DOMAIN, SERVICE_TEST_STT)
     )
+
+    async def expose(call: ServiceCall) -> ServiceResponse:
+        """Choose what Assist can see, and list what it sees now."""
+        ids = call.data["entity_id"]
+        known = er.async_get(hass)
+        if unknown := [
+            i for i in ids if not hass.states.get(i) and not known.async_get(i)
+        ]:
+            raise ServiceValidationError(f"Unknown entities: {', '.join(unknown)}")
+        for entity_id in ids:
+            async_expose_entity(hass, "conversation", entity_id, call.data["expose"])
+        return {
+            "exposed": {
+                state.entity_id: state.name
+                for state in hass.states.async_all()
+                if async_should_expose(hass, "conversation", state.entity_id)
+            }
+        }
+
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICE_EXPOSE,
+        expose,
+        schema=vol.Schema(
+            {
+                vol.Optional("entity_id", default=[]): cv.entity_ids,
+                vol.Optional("expose", default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    entry.async_on_unload(lambda: hass.services.async_remove(DOMAIN, SERVICE_EXPOSE))
 
 
 def _bare(word: str) -> str:

@@ -57,6 +57,20 @@
           "description": "Send every sample twice: without words, then with them."
         }
       }
+    },
+    "expose": {
+      "name": "Expose to Assist",
+      "description": "Shows entities to Assist, or hides them, and returns the full list of what Assist sees.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "What to change. Leave empty to only get the list."
+        },
+        "expose": {
+          "name": "Expose",
+          "description": "On shows them to Assist, off hides them."
+        }
+      }
     }
   }
 }

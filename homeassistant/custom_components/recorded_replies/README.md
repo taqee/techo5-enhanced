@@ -45,3 +45,6 @@ the options empty to send no words.
 `recorded_replies.test_stt` sends made-up noises, or a recording, to ElevenLabs and
 returns what it heard. Run it with and without `terms` to see whether the words
 make it hear commands that nobody said.
+
+`recorded_replies.expose` shows entities to Assist or hides them, many at a time, and
+returns what Assist sees. Without entities it only returns the list.

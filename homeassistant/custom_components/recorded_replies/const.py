@@ -8,6 +8,7 @@ CONF_VOICE = "voice"
 CONF_TERMS = "terms"
 
 SERVICE_TEST_STT = "test_stt"
+SERVICE_EXPOSE = "expose"
 
 # What speech-to-text should expect, on top of the names of rooms and devices.
 DEFAULT_TERMS = [

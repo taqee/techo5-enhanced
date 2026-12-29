@@ -28,3 +28,14 @@ test_stt:
       default: ar
       selector:
         text:
+
+expose:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          multiple: true
+    expose:
+      default: false
+      selector:
+        boolean:
