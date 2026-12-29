@@ -43,6 +43,18 @@
         "language": {
           "name": "Language",
           "description": "Language code."
+        },
+        "speaker": {
+          "name": "Speaker",
+          "description": "ESPHome name of the TECHO5 speaker that kept the recordings."
+        },
+        "recordings": {
+          "name": "Kept recordings",
+          "description": "IDs from the speaker's recordings action."
+        },
+        "compare": {
+          "name": "Compare",
+          "description": "Send every sample twice: without words, then with them."
         }
       }
     }

@@ -51,6 +51,7 @@ MAX_TERMS = 100
 NAME_DOMAINS = {"light", "climate", "fan"}
 # Quieter than this from start to end, and there is nothing to transcribe.
 SILENCE_DBFS = -55
+MAX_PAGES = 100
 SAMPLES = ("silence", "hiss", "noise", "bursts", "mumble")
 
 
@@ -74,6 +75,11 @@ async def async_setup_entry(
             {
                 vol.Optional("samples"): vol.All(cv.ensure_list, [vol.In(SAMPLES)]),
                 vol.Optional("audio"): cv.string,
+                vol.Inclusive("speaker", "kept"): cv.slug,
+                vol.Inclusive("recordings", "kept"): vol.All(
+                    cv.ensure_list, [cv.string]
+                ),
+                vol.Optional("compare", default=False): cv.boolean,
                 vol.Optional("terms"): vol.All(cv.ensure_list, [cv.string]),
                 vol.Optional("language", default="ar"): cv.string,
             }
@@ -106,6 +112,36 @@ def loudest_dbfs(pcm: bytes) -> float:
         part = samples[i : i + step]
         best = max(best, sum(s * s for s in part) / len(part))
     return 10 * math.log10(best / 32768**2) if best else -120.0
+
+
+def measure(pcm: bytes) -> dict[str, Any]:
+    """Describe a sample: how loud, how clipped, and where the sound sits."""
+    samples = array.array("h", pcm[: len(pcm) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    if not samples:
+        return {"length": 0}
+
+    def dbfs(value: float) -> float:
+        return round(20 * math.log10(value / 32768), 1) if value else -120.0
+
+    step = RATE * 30 // 1000
+    frames = [
+        math.sqrt(sum(s * s for s in part) / len(part))
+        for part in (samples[i : i + step] for i in range(0, len(samples), step))
+    ]
+    # Sound within 25 dB of the loudest frame counts as speech. When it starts at
+    # 0 or stops at the very end, the recording was probably cut.
+    loud = [i for i, level in enumerate(frames) if level > max(frames) / 17.8]
+    return {
+        "length": round(len(samples) / RATE, 2),
+        "peak_dbfs": dbfs(max(abs(s) for s in samples)),
+        "rms_dbfs": dbfs(math.sqrt(sum(s * s for s in samples) / len(samples))),
+        "quietest_dbfs": dbfs(sorted(frames)[len(frames) // 10]),
+        "clipped_samples": sum(abs(s) >= 32700 for s in samples),
+        "sound_from": round(loud[0] * 0.03, 2) if loud else None,
+        "sound_to": round((loud[-1] + 1) * 0.03, 2) if loud else None,
+    }
 
 
 class KeytermSTT(stt.SpeechToTextEntity):
@@ -225,27 +261,45 @@ class KeytermSTT(stt.SpeechToTextEntity):
     async def async_test(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         """Transcribe made-up noises, or a given recording."""
         terms = clean_terms(data["terms"]) if "terms" in data else self.terms()
+        rounds = [[], terms] if data["compare"] else [terms]
         clips: dict[str, bytes] = {}
         if "audio" in data:
             clips["audio"] = read_wav(data["audio"])
+        for recording in data.get("recordings", []):
+            clips[recording] = await self._fetch(data["speaker"], recording)
         for name in data.get("samples", [] if clips else SAMPLES):
             clips[name] = await self.hass.async_add_executor_job(make_sample, name)
         results = []
         for name, pcm in clips.items():
-            row: dict[str, Any] = {
-                "sample": name,
-                "dbfs": round(
-                    await self.hass.async_add_executor_job(loudest_dbfs, pcm), 1
-                ),
-            }
-            try:
-                row |= await self._transcribe(pcm, data["language"], terms)
-            except ServiceValidationError:
-                raise
-            except Exception as err:  # noqa: BLE001
-                row["error"] = describe(err)
-            results.append(row)
+            level = await self.hass.async_add_executor_job(measure, pcm)
+            for words in rounds:
+                row: dict[str, Any] = {"sample": name, **level}
+                try:
+                    row |= await self._transcribe(pcm, data["language"], words)
+                except ServiceValidationError:
+                    raise
+                except Exception as err:  # noqa: BLE001
+                    row["error"] = describe(err)
+                results.append(row)
         return results
+
+    async def _fetch(self, speaker: str, recording: str) -> bytes:
+        """Get a request that a TECHO5 speaker kept, page by page."""
+        parts: list[bytes] = []
+        pages = 1
+        while len(parts) < min(pages, MAX_PAGES):
+            answer = await self.hass.services.async_call(
+                "esphome",
+                f"{speaker}_turn_audio",
+                {"id": recording, "page": len(parts)},
+                blocking=True,
+                return_response=True,
+            )
+            if not answer or not answer.get("data"):
+                raise ServiceValidationError(f"{speaker} has no recording {recording}")
+            pages = answer["pages"]
+            parts.append(base64.b64decode(answer["data"]))
+        return read_wav(base64.b64encode(b"".join(parts)).decode())
 
 
 def describe(err: Exception) -> str:

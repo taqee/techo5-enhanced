@@ -8,6 +8,18 @@ test_stt:
     audio:
       selector:
         text:
+    speaker:
+      example: hall
+      selector:
+        text:
+    recordings:
+      selector:
+        text:
+          multiple: true
+    compare:
+      default: false
+      selector:
+        boolean:
     terms:
       selector:
         text:
