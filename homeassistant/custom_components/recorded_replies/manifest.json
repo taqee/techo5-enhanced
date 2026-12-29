@@ -1,0 +1,13 @@
+{
+  "domain": "recorded_replies",
+  "name": "Recorded Replies",
+  "after_dependencies": ["assist_pipeline"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["ffmpeg", "tts"],
+  "documentation": "https://github.com/taqee/techo5-enhanced",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

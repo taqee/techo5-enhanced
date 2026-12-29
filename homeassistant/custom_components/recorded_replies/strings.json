@@ -1,0 +1,15 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Recorded Replies",
+        "description": "Replies with a recording in the media folder \"replies\" play that recording. Everything else is spoken by this voice, taken from your current assistant.",
+        "data": {
+          "engine": "Voice for other replies",
+          "language": "Language of that voice",
+          "voice": "Voice ID"
+        }
+      }
+    }
+  }
+}
