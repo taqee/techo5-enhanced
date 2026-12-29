@@ -1,0 +1,77 @@
+# تنبيهات صوتية على Hall. مسودة: ما تشتغل إلا إذا انضافت للـ Home Assistant.
+- alias: "صوت: الوطنية"
+  id: hall_say_grid
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.inverter_grid
+      from: "off"
+      to: "on"
+      for: "00:00:15"
+    - trigger: state
+      entity_id: binary_sensor.inverter_grid
+      from: "on"
+      to: "off"
+      for: "00:00:15"
+  conditions:
+    - condition: time
+      after: "08:00:00"
+      before: "23:00:00"
+  actions:
+    - action: assist_satellite.announce
+      target:
+        entity_id: assist_satellite.hall_assist_satellite
+      data:
+        message: "{{ 'إجت الوطنية' if trigger.to_state.state == 'on' else 'راحت الوطنية' }}"
+
+- alias: "صوت: البطارية نزلت"
+  id: hall_say_battery
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.inverter_battery
+      below: 30
+      for: "00:02:00"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.inverter_grid
+      state: "off"
+  actions:
+    - action: assist_satellite.announce
+      target:
+        entity_id: assist_satellite.hall_assist_satellite
+      data:
+        message: "البطارية نزلت، خففوا الأحمال"
+
+- alias: "صوت: أحد بالباب"
+  id: hall_say_door
+  mode: single
+  max_exceeded: silent
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.door_visitor
+      from: "off"
+      to: "on"
+  actions:
+    - action: assist_satellite.announce
+      target:
+        entity_id: assist_satellite.hall_assist_satellite
+      data:
+        message: "أكو أحد بالباب"
+    - delay: "00:00:20"
+
+- alias: "صوت: خلص الوقت"
+  id: hall_say_timer
+  mode: single
+  triggers:
+    # بعد ما يوكف رنين المؤقت، حتى ما يتداخل وياه
+    - trigger: state
+      entity_id: binary_sensor.hall_timer_sounding
+      from: "on"
+      to: "off"
+  actions:
+    - action: assist_satellite.announce
+      target:
+        entity_id: assist_satellite.hall_assist_satellite
+      data:
+        message: "خلص الوقت"

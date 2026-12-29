@@ -19,3 +19,8 @@ Assist normally beeps instead of speaking when everything a command changed is
 in the speaker's own area. With this integration it plays the recording when
 there is one. That relies on a Home Assistant internal (checked on 2026.12.3);
 if it changes, the beep comes back and everything else keeps working.
+
+The integration also adds a cooling command (`RecordedRepliesCooling`), used by
+`homeassistant/custom_sentences/ar/iraqi.yaml`: it sets cool mode, where Home
+Assistant's own "turn on" may pick heating. `homeassistant/examples/announcements.yaml`
+has draft automations for spoken announcements.

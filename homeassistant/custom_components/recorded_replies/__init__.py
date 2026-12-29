@@ -7,7 +7,9 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import intent
 
+from .intents import INTENT_COOLING, CoolingIntent
 from .library import ReplyLibrary
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,6 +28,8 @@ async def async_setup_entry(
     entry.runtime_data = library
     entry.async_on_unload(library.async_start_polling())
     entry.async_on_unload(_prefer_recording_over_beep(library))
+    intent.async_register(hass, CoolingIntent())
+    entry.async_on_unload(lambda: intent.async_remove(hass, INTENT_COOLING))
     await hass.config_entries.async_forward_entry_setups(entry, [Platform.TTS])
     return True
 

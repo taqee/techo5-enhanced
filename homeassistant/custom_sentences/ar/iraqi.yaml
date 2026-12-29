@@ -1,0 +1,330 @@
+# Home Assistant custom sentences: Iraqi dialect, handled locally (no Gemini call)
+# Put this file at: /config/custom_sentences/ar/iraqi.yaml
+# Fixed replies here match the recordings in /media/replies (see recorded_replies).
+language: "ar"
+
+intents:
+  HassTurnOn:
+    data:
+      # شغل/ولع + اسم الجهاز (مثل: ولع انارة مخفية صالة)
+      - sentences:
+          - "<turn_on> [ال]{name}"
+          - "<turn_on> [ال]{name}<in>{area}"
+        # التبريد إله تعريف خاص جوه، لأن التشغيل العادي ممكن يشغل تدفئة
+        excludes_context:
+          domain: climate
+        response: iraqi_on
+      # شغل الضوة بالصالة
+      - sentences:
+          - "<turn_on> <light><in>{area}"
+        slots:
+          domain: light
+        response: iraqi_on
+      # شغل الضوة (بالغرفة اللي بيها السماعة)
+      - sentences:
+          - "<turn_on> <light>"
+        slots:
+          domain: light
+        requires_context:
+          area:
+            slot: true
+        response: iraqi_on
+
+  HassTurnOff:
+    data:
+      - sentences:
+          - "<turn_off> [ال]{name}"
+          - "<turn_off> [ال]{name}<in>{area}"
+        excludes_context:
+          domain: climate
+        response: iraqi_off
+      - sentences:
+          - "<turn_off> <light><in>{area}"
+        slots:
+          domain: light
+        response: iraqi_off
+      - sentences:
+          - "<turn_off> <light>"
+        slots:
+          domain: light
+        requires_context:
+          area:
+            slot: true
+        response: iraqi_off
+      # طفي كل الإنارات (بس المضافة للمساعد)
+      - sentences:
+          - "<turn_off> (كل|جميع) <light>"
+          - "<turn_off> <light> (كلها|كلهن|كلهم)"
+        slots:
+          domain: light
+          name: all
+        response: iraqi_all_lights_off
+
+  # التبريد: يشغل وضع التبريد بالذات (الإضافة recorded_replies تنفذه)
+  RecordedRepliesCooling:
+    data:
+      - sentences:
+          - "<turn_on> <cooling>"
+        slots:
+          turn: "on"
+        requires_context:
+          area:
+            slot: true
+        response: cooling_started
+      - sentences:
+          - "<turn_on> <cooling><in>[ال]{area}"
+        slots:
+          turn: "on"
+        response: cooling_started
+      - sentences:
+          - "<turn_off> <cooling>"
+        slots:
+          turn: "off"
+        requires_context:
+          area:
+            slot: true
+        response: cooling_stopped
+      - sentences:
+          - "<turn_off> <cooling><in>[ال]{area}"
+        slots:
+          turn: "off"
+        response: cooling_stopped
+      - sentences:
+          - "<turn_off> كل <cooling>"
+          - "<turn_off> <cooling> (كله|كلها|كلهن)"
+        slots:
+          turn: "off"
+          everywhere: "yes"
+        response: cooling_stopped
+
+      # شغل تبريد كنتوري (بالاسم)
+      - sentences:
+          - "<turn_on> [ال]{name}"
+        slots:
+          turn: "on"
+        requires_context:
+          domain: climate
+        response: cooling_started
+      - sentences:
+          - "<turn_off> [ال]{name}"
+        slots:
+          turn: "off"
+        requires_context:
+          domain: climate
+        response: cooling_stopped
+
+  # حچي عام
+  HassRespond:
+    data:
+      - sentences:
+          - "صباح (الخير|النور|الورد)"
+        response: iraqi_morning
+      - sentences:
+          - "مساء (الخير|النور|الورد)"
+        response: iraqi_evening
+      - sentences:
+          - "(تصبح|تصبحين|تصبحون) على خير"
+        response: iraqi_night
+      - sentences:
+          - "(هلو|هلا|هلاو|مرحبا|السلام عليكم|شكو ماكو)"
+        response: iraqi_hello
+      - sentences:
+          - "(شلونك|شلونچ|شلونج|شلونكم|شخبارك|شخبارچ|شخبارج)"
+        response: iraqi_how
+      - sentences:
+          - "(شكرا|شكراً|مشكور|مشكورة|تسلم|تسلمين|عاشت ايدك|عاشت ايدچ|عاشت ايدج)"
+        response: iraqi_thanks
+      - sentences:
+          - "(منو|من) (انت|انتي|انتِ|إنت|إنتي)"
+          - "(شسمك|شسمچ|شسمج|شنو اسمك|شنو اسمچ|شنو اسمج)"
+        response: iraqi_who
+
+  HassStartTimer:
+    data:
+      - sentences:
+          - "<iq_timer_set> <iq_timer> [ل|مال|بعد|لمدة ] <iq_minutes>"
+          - "<iq_timer> [ل|مال|بعد|لمدة ] <iq_minutes>"
+        response: default
+      - sentences:
+          - "<iq_timer_set> <iq_timer> [ل|مال|بعد|لمدة ] <iq_hours>"
+          - "<iq_timer> [ل|مال|بعد|لمدة ] <iq_hours>"
+        response: default
+      - sentences:
+          - "<iq_timer_set> <iq_timer> [ل|مال|بعد|لمدة ] <iq_hours> و[ ]<iq_minutes>"
+        response: default
+
+  HassGetWeather:
+    data:
+      # وصف الجو، بدون رقم حتى يطلع تسجيل
+      - sentences:
+          - "(شلون|شنو|شكو) [ب][ال](طقس|جو) [اليوم|هسه|هسة|برة|بره]"
+          - "[ال](طقس|جو) شلون [اليوم|هسه|هسة]"
+        response: iraqi_sky
+      # الحرارة بالرقم
+      - sentences:
+          - "شكد [ال](حرارة|درجة الحرارة) [اليوم|هسه|هسة|برة|بره]"
+        response: iraqi_degrees
+
+responses:
+  errors:
+    handle_error: "الجهاز ما يستجيب"
+    no_area: "ما لگيت هذا الجهاز"
+    no_domain: "ما لگيت هذا الجهاز"
+    no_domain_in_area: "ما لگيت هذا الجهاز"
+    no_device_class: "ما لگيت هذا الجهاز"
+    no_device_class_in_area: "ما لگيت هذا الجهاز"
+    no_entity: "ما لگيت هذا الجهاز"
+    no_entity_in_area: "ما لگيت هذا الجهاز"
+    no_floor: "ما لگيت هذا الجهاز"
+    no_domain_in_floor: "ما لگيت هذا الجهاز"
+    no_device_class_in_floor: "ما لگيت هذا الجهاز"
+    no_entity_in_floor: "ما لگيت هذا الجهاز"
+    no_entity_exposed: "ما لگيت هذا الجهاز"
+    no_entity_in_area_exposed: "ما لگيت هذا الجهاز"
+    no_entity_in_floor_exposed: "ما لگيت هذا الجهاز"
+    no_domain_exposed: "ما لگيت هذا الجهاز"
+    no_domain_in_area_exposed: "ما لگيت هذا الجهاز"
+    no_domain_in_floor_exposed: "ما لگيت هذا الجهاز"
+  intents:
+    HassTurnOn:
+      iraqi_on: "{{ ['صار', 'تدلل', 'تم', 'حاضر'] | random }}"
+    HassTurnOff:
+      iraqi_off: "{{ ['صار', 'تدلل', 'تم', 'حاضر'] | random }}"
+      iraqi_all_lights_off: "طفيت كل الإنارات"
+    RecordedRepliesCooling:
+      cooling_started: "شغلت التبريد"
+      cooling_stopped: "طفيت التبريد"
+    HassRespond:
+      iraqi_morning: "صباح النور والسرور"
+      iraqi_evening: "مساء النور"
+      iraqi_night: "تصبح على خير"
+      iraqi_hello: "هلا بيك، شلونك؟"
+      iraqi_how: "زينة الحمد لله، وانت شلونك؟"
+      iraqi_thanks: "العفو، تدلل"
+      iraqi_who: "أني سما، مساعدة البيت"
+    HassStartTimer:
+      default: "ضبطت المؤقت"
+    HassGetWeather:
+      iraqi_degrees: "{{ state.attributes.get('temperature') | float(0) | round(0) | int }} درجة"
+      iraqi_sky: >-
+        {% set t = state.attributes.get('temperature') | float(20) %}
+        {% if state.state in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'hail'] %}اليوم أكو مطر
+        {% elif t >= 38 %}الجو حار اليوم
+        {% elif t <= 12 %}الجو بارد اليوم
+        {% elif state.state in ['sunny', 'clear', 'clear-night', 'windy'] %}الجو صافي اليوم
+        {% else %}الجو مغيم اليوم{% endif %}
+
+lists:
+  iq_number:
+    values:
+      - in: "وحدة"
+        out: 1
+      - in: "واحد"
+        out: 1
+      - in: "ثنين"
+        out: 2
+      - in: "ثنتين"
+        out: 2
+      - in: "ثلاث"
+        out: 3
+      - in: "ثلاثة"
+        out: 3
+      - in: "تلث"
+        out: 3
+      - in: "تلاث"
+        out: 3
+      - in: "اربع"
+        out: 4
+      - in: "أربع"
+        out: 4
+      - in: "اربعة"
+        out: 4
+      - in: "أربعة"
+        out: 4
+      - in: "خمس"
+        out: 5
+      - in: "خمسة"
+        out: 5
+      - in: "ست"
+        out: 6
+      - in: "ستة"
+        out: 6
+      - in: "سبع"
+        out: 7
+      - in: "سبعة"
+        out: 7
+      - in: "ثمان"
+        out: 8
+      - in: "ثمانية"
+        out: 8
+      - in: "ثمن"
+        out: 8
+      - in: "تسع"
+        out: 9
+      - in: "تسعة"
+        out: 9
+      - in: "عشر"
+        out: 10
+      - in: "عشرة"
+        out: 10
+      - in: "خمسطعش"
+        out: 15
+      - in: "خمسة عشر"
+        out: 15
+      - in: "عشرين"
+        out: 20
+      - in: "خمسة وعشرين"
+        out: 25
+      - in: "ثلاثين"
+        out: 30
+      - in: "خمسة وثلاثين"
+        out: 35
+      - in: "اربعين"
+        out: 40
+      - in: "أربعين"
+        out: 40
+      - in: "خمسة واربعين"
+        out: 45
+      - in: "خمسة وأربعين"
+        out: 45
+      - in: "خمسين"
+        out: 50
+      - in: "ستين"
+        out: 60
+  iq_digits:
+    range:
+      from: 1
+      to: 180
+  iq_minutes_word:
+    values:
+      - in: "دقيقة"
+        out: 1
+      - in: "(دقيقتين|دقيقتان)"
+        out: 2
+      - in: "ربع ساعة"
+        out: 15
+      - in: "ثلث ساعة"
+        out: 20
+      - in: "(نص|نصف) ساعة"
+        out: 30
+      - in: "نص"
+        out: 30
+      - in: "ربع"
+        out: 15
+  iq_hours_word:
+    values:
+      - in: "ساعة"
+        out: 1
+      - in: "(ساعتين|ساعتان)"
+        out: 2
+
+expansion_rules:
+  turn_on: "(شغل|شغّل|شغلي|شغّلي|ولع|ولّع|ولعي|ولّعي|افتح|فتح|اشعل)"
+  turn_off: "(طفي|طفّي|اطفي|سكر|سكّر|بند|بطل|بطّل|وكف|وكّف)"
+  light: "[ال](ضو|ضوا|انارات|إنارات|إنارة|أضوية|أضواء|ضوة|ضوه|ضوء|اضواء|اضوية|ضوايات|لايت|لايتات|انارة|اضاءة)"
+  in: "(ب| ب| في | مال | مالت | يم | )"
+  cooling: "[ال](تبريد|سبلت|سبالت|مكيف|مكيفات)"
+  iq_timer_set: "(حط|حطي|سوي|سويلي|حطلي|ضبط|اضبط|ضبطلي|شغل|خلي) [لي]"
+  iq_timer: "[ال](مؤقت|موقت|تايمر|منبه)"
+  iq_minutes: "({iq_minutes_word:minutes}|({iq_digits:minutes}|{iq_number:minutes}) (دقيقة|دقايق|دقائق|دقيقه))"
+  iq_hours: "({iq_hours_word:hours}|({iq_digits:hours}|{iq_number:hours}) (ساعة|ساعات))"
