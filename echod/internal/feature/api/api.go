@@ -279,7 +279,7 @@ func (a *API) list() error {
 	// satellite's pipeline traffic, and the Bluetooth proxy's subscribe and set-mode messages.
 	// Describers go first so what they add to the entity list lands before the library's Done, after
 	// the watch on a connection that lists the entities and never asks for their states (listed.go).
-	handlers := append([]esphome.Handler{newUnsubscribed(), a.replies}, component.Default().Describers()...)
+	handlers := append([]esphome.Handler{newUnsubscribed(), newVoiceless(), a.replies}, component.Default().Describers()...)
 	a.handler = esphome.Chain(append(append(handlers, ents), component.Default().Handlers()...)...)
 	return nil
 }
