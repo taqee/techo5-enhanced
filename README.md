@@ -8,7 +8,7 @@ An independent community fork of TECHO5, focused on enhanced support for the Ama
 - Adaptive LED matrix brightness with smooth transitions.
 - Ambient light sensor exposed to Home Assistant.
 - Configurable minimum and maximum brightness.
-- Night mode and adjustable night brightness.
+- Night mode and adjustable night brightness, which quiet hours also use.
 - 12-hour and 24-hour clock formats.
 - Custom display text.
 - Optimized boot and background DHCP handling.

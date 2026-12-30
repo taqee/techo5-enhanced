@@ -19,7 +19,7 @@ import (
 // quietPresets are the windows offered, empty first for never. The same shape and the same hours as
 // the screen's night, since a house that dims the screen at ten usually wants the noises to stop at
 // ten as well.
-var quietPresets = []string{"", "22-7", "22-6", "23-7", "0-7", "21-7", "23-8"}
+var quietPresets = []string{"", "22-7", "22-6", "23-7", "0-7", "21-7", "23-8", "22-10"}
 
 // quietValue is the row's reading.
 func quietValue() string { return nightText(config.Get().Speaker.QuietHours) }

@@ -19,6 +19,10 @@ type Speaker struct {
 	// quiet.go for what that does and does not cover.
 	QuietHours string `json:"quiet_hours,omitempty"`
 
+	// QuietAnnouncements is whether what Home Assistant announces is silenced in quiet hours too, for a
+	// bedroom; false says it, as every device did before the choice. See quiet.go.
+	QuietAnnouncements bool `json:"quiet_announcements,omitempty"`
+
 	// NightVolume is the most the device plays at through quiet hours, in volume steps, 0 for no limit.
 	// DayVolume is the level it was turned down from, kept so it goes back there when the hours end,
 	// 0 when it was not turned down; NightSet is the level it was turned down to, which is how a level
@@ -181,6 +185,10 @@ func (w SpeakerWriter) Bass(v float64) error {
 
 func (w SpeakerWriter) Treble(v float64) error {
 	return w.st.Update(func(c *Config) { c.Speaker.Treble = v })
+}
+
+func (w SpeakerWriter) QuietAnnouncements(v bool) error {
+	return w.st.Update(func(c *Config) { c.Speaker.QuietAnnouncements = v })
 }
 
 func (w SpeakerWriter) NoBluetoothVolume(v bool) error {

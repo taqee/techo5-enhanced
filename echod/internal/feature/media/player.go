@@ -83,6 +83,8 @@ type Player struct {
 	gainApply    func(int) error
 	gainMu       sync.Mutex
 	quiet        *esphome.Select
+	// quietAnnounce is whether quiet hours silence what Home Assistant announces as well.
+	quietAnnounce *esphome.Switch
 
 	// night is the night volume, the most quiet hours play at (night.go).
 	night *esphome.Number
@@ -411,6 +413,7 @@ func build() *Player {
 		},
 	}
 	p.quiet = newQuiet()
+	p.quietAnnounce = newQuietAnnouncements()
 	p.night = newNight()
 	p.voiceVol = newLaneOffset("voice_volume", "Voice volume", "mdi:account-voice")
 	p.callVol = newLaneOffset("call_volume", "Call volume", "mdi:phone-in-talk")
@@ -447,7 +450,7 @@ func build() *Player {
 
 	// The player itself stays on the device: it is what people reach for. These are how it behaves.
 	bases := []*esphome.Base{&p.resampling.Base, &p.onTurn.Base, &p.duck.Base, &p.jack.Base, &p.asp.Base,
-		&p.bass.Base, &p.treble.Base, &p.quiet.Base, &p.night.Base, &p.voiceVol.Base, &p.callVol.Base, &p.nearMiss.Base, &p.haSounds.Base, &p.louder.Base, &p.clearer.Base}
+		&p.bass.Base, &p.treble.Base, &p.quiet.Base, &p.quietAnnounce.Base, &p.night.Base, &p.voiceVol.Base, &p.callVol.Base, &p.nearMiss.Base, &p.haSounds.Base, &p.louder.Base, &p.clearer.Base}
 	if speaker.HasJack {
 		bases = append(bases, &p.output.Base)
 	}
@@ -713,7 +716,7 @@ func (p *Player) SetLouderSpeech(on bool) {
 
 func (p *Player) Entities() []esphome.Entity {
 	out := []esphome.Entity{p.mp, p.vol, p.jack, p.resampling, p.onTurn, p.duck, p.asp, p.bass, p.treble,
-		p.quiet, p.night, p.voiceVol, p.callVol, p.nearMiss, p.haSounds, p.louder, p.clearer, p.sleep.sel,
+		p.quiet, p.quietAnnounce, p.night, p.voiceVol, p.callVol, p.nearMiss, p.haSounds, p.louder, p.clearer, p.sleep.sel,
 		p.nextTrack, p.previousTrack}
 	// Asked as the entities are listed (once, as the API starts): the mixer if it opens by then,
 	// which leaves out a board that turned out not to have the amplifier, or still may have it.
@@ -852,6 +855,7 @@ func (p *Player) Restore(c config.Config) {
 	p.stereo.Set(speaker.Get().SetStereo(c.Speaker.Stereo))
 
 	restoreQuiet(p.quiet, c)
+	p.quietAnnounce.Set(c.Speaker.QuietAnnouncements)
 	p.night.Set(float32(c.Speaker.NightVolume))
 	p.voiceVol.Set(float32(c.Speaker.VoiceOffset))
 	p.callVol.Set(float32(c.Speaker.CallOffset))
