@@ -8,35 +8,44 @@ intents:
     data:
       # شغل/ولع + اسم الجهاز (مثل: ولع انارة مخفية صالة)
       - sentences:
-          - "<turn_on> [ال]{name}"
-          - "<turn_on> [ال]{name}<iq_in>{area}"
+          - "<turn_on> [ال]{name}[ <iq_tail>]"
+          - "<turn_on> [ال]{name}<iq_in>{area}[ <iq_tail>]"
         # التبريد إله تعريف خاص جوه، لأن التشغيل العادي ممكن يشغل تدفئة
         excludes_context:
           domain: climate
         response: iraqi_on
       # شغل الضوة بالصالة
       - sentences:
-          - "<turn_on> <light><iq_in>{area}"
+          - "<turn_on> [(كل|جميع) ]<light><iq_in>{area}[ <iq_all>][ <iq_tail>]"
+          - "<turn_on> [ال]{area}[ <iq_tail>]"
         slots:
           domain: light
         response: iraqi_on
       # شغل الضوة (بالغرفة اللي بيها السماعة)
       - sentences:
-          - "<turn_on> <light>"
+          - "<turn_on> <light>[ <iq_here>][ <iq_tail>]"
+          - "<light> <iq_it_on>[ <iq_tail>]"
         slots:
           domain: light
         requires_context:
           area:
             slot: true
         response: iraqi_on
+      # "مخفية" تنسمع أحياناً "ما في"
+      - sentences:
+          - "<turn_on> <light> ما في[ <iq_tail>]"
+          - "<turn_on> <light> ما في<iq_in>{area}[ <iq_tail>]"
+        slots:
+          name: "إنارة مخفية"
+        response: iraqi_on
       # شغل إنارة المطبخ ثنين (الاسم البديل: إنارة واحد / إنارة ثنين)
       - sentences:
-          - "<turn_on> <light> [ب|مال ]{area} <iq_first>"
+          - "<turn_on> <light> [ب|مال ]{area} <iq_first>[ <iq_tail>]"
         slots:
           name: "إنارة واحد"
         response: iraqi_on
       - sentences:
-          - "<turn_on> <light> [ب|مال ]{area} <iq_second>"
+          - "<turn_on> <light> [ب|مال ]{area} <iq_second>[ <iq_tail>]"
         slots:
           name: "إنارة ثنين"
         response: iraqi_on
@@ -44,39 +53,49 @@ intents:
   HassTurnOff:
     data:
       - sentences:
-          - "<turn_off> [ال]{name}"
-          - "<turn_off> [ال]{name}<iq_in>{area}"
+          - "<turn_off> [ال]{name}[ <iq_tail>]"
+          - "<turn_off> [ال]{name}<iq_in>{area}[ <iq_tail>]"
         excludes_context:
           domain: climate
         response: iraqi_off
       - sentences:
-          - "<turn_off> <light><iq_in>{area}"
+          - "<turn_off> [(كل|جميع) ]<light><iq_in>{area}[ <iq_all>][ <iq_tail>]"
+          - "<turn_off> [ال]{area}[ <iq_tail>]"
         slots:
           domain: light
         response: iraqi_off
       - sentences:
-          - "<turn_off> <light>"
+          - "<turn_off> <light>[ <iq_here>][ <iq_tail>]"
+          - "<light> <iq_it_off>[ <iq_tail>]"
         slots:
           domain: light
         requires_context:
           area:
             slot: true
         response: iraqi_off
+      # "مخفية" تنسمع أحياناً "ما في"
+      - sentences:
+          - "<turn_off> <light> ما في[ <iq_tail>]"
+          - "<turn_off> <light> ما في<iq_in>{area}[ <iq_tail>]"
+        slots:
+          name: "إنارة مخفية"
+        response: iraqi_off
       # طفي إنارة المطبخ ثنين
       - sentences:
-          - "<turn_off> <light> [ب|مال ]{area} <iq_first>"
+          - "<turn_off> <light> [ب|مال ]{area} <iq_first>[ <iq_tail>]"
         slots:
           name: "إنارة واحد"
         response: iraqi_off
       - sentences:
-          - "<turn_off> <light> [ب|مال ]{area} <iq_second>"
+          - "<turn_off> <light> [ب|مال ]{area} <iq_second>[ <iq_tail>]"
         slots:
           name: "إنارة ثنين"
         response: iraqi_off
       # طفي كل الإنارات (بس المضافة للمساعد)
       - sentences:
-          - "<turn_off> (كل|جميع) <light>"
-          - "<turn_off> <light> (كلها|كلهن|كلهم)"
+          - "<turn_off> (كل|جميع) <light>[ <iq_tail>]"
+          - "<turn_off> <light> <iq_all>[ <iq_tail>]"
+          - "<turn_off> [(كل|جميع) ]<light> [ب][ال]بيت[ <iq_all>][ <iq_tail>]"
         slots:
           domain: light
           name: all
@@ -86,7 +105,7 @@ intents:
   RecordedRepliesCooling:
     data:
       - sentences:
-          - "<turn_on> <cooling>"
+          - "<turn_on> <cooling>[ <iq_tail>]"
         slots:
           turn: "on"
         requires_context:
@@ -94,12 +113,12 @@ intents:
             slot: true
         response: cooling_started
       - sentences:
-          - "<turn_on> <cooling><iq_in>[ال]{area}"
+          - "<turn_on> <cooling><iq_in>[ال]{area}[ <iq_tail>]"
         slots:
           turn: "on"
         response: cooling_started
       - sentences:
-          - "<turn_off> <cooling>"
+          - "<turn_off> <cooling>[ <iq_tail>]"
         slots:
           turn: "off"
         requires_context:
@@ -107,13 +126,13 @@ intents:
             slot: true
         response: cooling_stopped
       - sentences:
-          - "<turn_off> <cooling><iq_in>[ال]{area}"
+          - "<turn_off> <cooling><iq_in>[ال]{area}[ <iq_tail>]"
         slots:
           turn: "off"
         response: cooling_stopped
       - sentences:
-          - "<turn_off> كل <cooling>"
-          - "<turn_off> <cooling> (كله|كلها|كلهن)"
+          - "<turn_off> كل <cooling>[ <iq_tail>]"
+          - "<turn_off> <cooling> (كله|كلها|كلهن)[ <iq_tail>]"
         slots:
           turn: "off"
           everywhere: "yes"
@@ -121,14 +140,14 @@ intents:
 
       # شغل تبريد كنتوري (بالاسم)
       - sentences:
-          - "<turn_on> [ال]{name}"
+          - "<turn_on> [ال]{name}[ <iq_tail>]"
         slots:
           turn: "on"
         requires_context:
           domain: climate
         response: cooling_started
       - sentences:
-          - "<turn_off> [ال]{name}"
+          - "<turn_off> [ال]{name}[ <iq_tail>]"
         slots:
           turn: "off"
         requires_context:
@@ -140,6 +159,7 @@ intents:
     data:
       - sentences:
           - "صباح (الخير|النور|الورد)"
+          - "صباحو"
         response: iraqi_morning
       - sentences:
           - "مساء (الخير|النور|الورد)"
@@ -148,17 +168,23 @@ intents:
           - "(تصبح|تصبحين|تصبحون) على خير"
         response: iraqi_night
       - sentences:
-          - "(هلو|هلا|هلاو|مرحبا|السلام عليكم|شكو ماكو)"
+          - "(هلو|هلا|هلاو|هلا والله|هلا بيك|هلا بيچ|مرحبا|السلام عليكم|شكو ماكو)"
         response: iraqi_hello
       - sentences:
-          - "(شلونك|شلونچ|شلونج|شلونكم|شخبارك|شخبارچ|شخبارج)"
-          - "(شنو|شنهي|شكو) [ال](اخبار|أخبار)[ك|چ|ج|كم]"
+          - "(شلون|اشلون)(ك|چ|ج|كم) [اليوم]"
+          - "شخبار(ك|چ|ج|كم) [اليوم]"
+          - "شلون (صحتك|صحتچ|صحتج|الصحة)"
+          - "(شنو|شن|شنهي|شكو) [ال](اخبار|أخبار)[ك|چ|ج|كم]"
         response: iraqi_how
       - sentences:
-          - "(شكرا|شكراً|مشكور|مشكورة|تسلم|تسلمين|عاشت ايدك|عاشت ايدچ|عاشت ايدج)"
+          - "(شكرا|شكراً) [(الك|الچ|إلك|جزيلا|جزيلاً|هواي)]"
+          - "(مشكور|مشكورة|ممنون|ممنونك|تسلم|تسلمين|احسنت|أحسنت|احسنتي|أحسنتي|عفية|عفية عليك|عفية عليچ)"
+          - "عاشت (ايدك|إيدك|ايدچ|إيدچ|ايدج|إيدج)"
+          - "[الله ](يعطيك|يعطيچ|ينطيك|ينطيچ) العافية"
         response: iraqi_thanks
       - sentences:
-          - "(منو|من) (انت|انتي|انتِ|إنت|إنتي)"
+          - "(منو|من) (انت|أنت|انتي|أنتي|انتِ|أنتِ|إنت|إنتي)"
+          - "(انت|أنت|انتي|أنتي|إنت|إنتي) منو"
           - "(شسمك|شسمچ|شسمج|شنو اسمك|شنو اسمچ|شنو اسمج)"
         response: iraqi_who
 
@@ -176,25 +202,77 @@ intents:
           - "<iq_timer_set> <iq_timer> [ل|مال|بعد|لمدة ] <iq_hours> و[ ]<iq_minutes>"
         response: default
 
+      # احسب عشر دقايق / نبهني بعد ربع ساعة
+      - sentences:
+          - "(احسب|احسبلي|عد|عدلي) (<iq_minutes>|<iq_hours>)"
+          - "(نبهني|نبهيني|ذكرني|ذكريني) بعد (<iq_minutes>|<iq_hours>)"
+        response: default
+
+  HassCancelTimer:
+    data:
+      - sentences:
+          - "(وقف|وقفي|وكف|وگف|الغي|إلغي|ألغي|شيل|شيلي|طفي|بطل|سد) <iq_timer>"
+        response: default
+
+  HassTimerStatus:
+    data:
+      - sentences:
+          - "<iq_how_much> (باقي|بقى|ظل|باقيله) [على|من|ل] [ب|ل][ال](مؤقت|موقت|تايمر)"
+          - "<iq_how_much> (باقي|بقى|ظل) لل(مؤقت|موقت|تايمر)"
+          - "<iq_how_much> (باقي|بقى)"
+        response: iraqi_left
+
+  HassClimateSetTemperature:
+    data:
+      # خلي السبلت على 24
+      - sentences:
+          - "<iq_set> [[درجة ]حرارة ]<cooling> [على |ع |ل]<iq_temperature>"
+        requires_context:
+          area:
+            slot: true
+        response: iraqi_done
+      - sentences:
+          - "<iq_set> [[درجة ]حرارة ]<cooling><iq_in>{area} [على |ع |ل]<iq_temperature>"
+        response: iraqi_done
+
+  HassGetCurrentDate:
+    data:
+      - sentences:
+          - "شنو اليوم"
+          - "اليوم (شنو|يا يوم|شنو يوم)"
+          - "(يا يوم|شنو يوم) [هو ]اليوم"
+        response: iraqi_day
+      - sentences:
+          - "(شنو|<iq_how_much>) [ال]تاريخ [اليوم]"
+          - "[ال]تاريخ [اليوم] (شنو|<iq_how_much>)"
+          - "(اليوم <iq_how_much>|<iq_how_much> اليوم) (بالشهر|بشهر)"
+        response: iraqi_date
+
   HassGetCurrentTime:
     data:
       - sentences:
-          - "<iq_how_much> [هي|صارت|صار|هسه|هسة] [ال]ساعة [هي|صارت|هسه|هسة|الآن]"
-          - "[ال]ساعة [هسه|هسة|صارت] <iq_how_much> [صارت|هسه|هسة|الآن]"
-          - "(<iq_how_much>|شنو) [ال]وقت [هسه|هسة|الآن]"
+          - "[<iq_ask> ]<iq_how_much> [هي|صارت|صار|هسه|هسة] <iq_clock> [هي|صارت|هسه|هسة|الآن]"
+          - "[<iq_ask> ]<iq_clock> [هسه|هسة|صارت] <iq_how_much> [صارت|هسه|هسة|الآن]"
+          - "[<iq_ask> ](<iq_how_much>|شنو) [صار] [ال]وقت [هسه|هسة|الآن]"
           - "[ال]وقت [هسه|هسة] <iq_how_much>"
+          - "ممكن [ال](ساعة|وقت)"
         response: iraqi_time
 
   HassGetWeather:
     data:
       # وصف الجو، بدون رقم حتى يطلع تسجيل
       - sentences:
-          - "(شلون|شنو|شكو) [ب][ال](طقس|جو) [اليوم|هسه|هسة|برة|بره]"
-          - "[ال](طقس|جو) شلون [اليوم|هسه|هسة]"
+          - "[<iq_when> ](شلون|اشلون|شلونه|شنو|شكو|كيف) [ب][ال](طقس|جو) [<iq_when>]"
+          - "[<iq_when> ][ال](طقس|جو) (شلون|شلونه|كيف) [<iq_when>]"
+          - "[(شنو|شلون|كيف) ](أخبار|اخبار|حالة) [ال](طقس|جو) [<iq_when>]"
+          - "[ال]جو (حار لو بارد|بارد لو حار) [<iq_when>]"
+          # "شلون الجو" تنسمع أحياناً هيج
+          - "شلونك [ال]جو [<iq_when>]"
         response: iraqi_sky
       # الحرارة بالرقم
       - sentences:
-          - "شكد [ال](حرارة|درجة الحرارة) [اليوم|هسه|هسة|برة|بره]"
+          - "[<iq_when> ](شنو|<iq_how_much>) [درجة] [ال]حرارة [الجو] [<iq_when>]"
+          - "[درجة] [ال]حرارة [<iq_when>] <iq_how_much> [<iq_when>]"
         response: iraqi_degrees
 
 responses:
@@ -236,6 +314,18 @@ responses:
       iraqi_who: "أني سما، مساعدة البيت"
     HassStartTimer:
       default: "ضبطت المؤقت"
+    HassCancelTimer:
+      default: "لغيت المؤقت"
+    HassTimerStatus:
+      iraqi_left: >-
+        {% set left = slots.timers | selectattr('is_active') | map(attribute='total_seconds_left') | list %}
+        {% if not left %}ماكو مؤقت{% elif left | min < 60 %}باقي أقل من دقيقة
+        {% else %}باقي {{ (left | min / 60) | round(0) | int }} دقيقة{% endif %}
+    HassClimateSetTemperature:
+      iraqi_done: "تم"
+    HassGetCurrentDate:
+      iraqi_day: "اليوم {{ ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][slots.date.weekday()] }}"
+      iraqi_date: "اليوم {{ slots.date.day }} {{ ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'][slots.date.month - 1] }}"
     HassGetCurrentTime:
       # لأقرب خمس دقايق، حتى تنحفظ كل الأوقات كتسجيلات (144 جملة)
       iraqi_time: >-
@@ -331,6 +421,42 @@ lists:
         out: 50
       - in: "ستين"
         out: 60
+  iq_cool_digits:
+    range:
+      from: 16
+      to: 30
+  iq_cool_words:
+    values:
+      - in: "ستطعش"
+        out: 16
+      - in: "سبعطعش"
+        out: 17
+      - in: "ثمنطعش"
+        out: 18
+      - in: "تسعطعش"
+        out: 19
+      - in: "عشرين"
+        out: 20
+      - in: "واحد وعشرين"
+        out: 21
+      - in: "ثنين وعشرين"
+        out: 22
+      - in: "ثلاثة وعشرين"
+        out: 23
+      - in: "أربعة وعشرين"
+        out: 24
+      - in: "خمسة وعشرين"
+        out: 25
+      - in: "ستة وعشرين"
+        out: 26
+      - in: "سبعة وعشرين"
+        out: 27
+      - in: "ثمانية وعشرين"
+        out: 28
+      - in: "تسعة وعشرين"
+        out: 29
+      - in: "ثلاثين"
+        out: 30
   iq_digits:
     range:
       from: 1
@@ -362,13 +488,26 @@ expansion_rules:
   iq_how_much: "(شكد|شگد|شقد|اشكد|اشگد|إشكد|بيش|ابيش|كم|جم|چم)"
   iq_first: "(واحد|وحدة|1)"
   iq_second: "(ثنين|اثنين|2)"
-  turn_on: "(شغل|شغّل|شغلي|شغّلي|ولع|ولّع|ولعي|ولّعي|افتح|فتح|اشعل)"
-  turn_off: "(طفي|طفّي|اطفي|سكر|سكّر|بند|بطل|بطّل|وكف|وكّف)"
-  light: "[ال](ضو|ضوا|انارات|إنارات|إنارة|أضوية|أضواء|ضوة|ضوه|ضوء|اضواء|اضوية|ضوايات|لايت|لايتات|انارة|اضاءة)"
+  # بلا زحمة شغل / ممكن تشغل / شغل لي
+  turn_on: "([<iq_please> ](شغل|شغّل|شغلي|شغّلي|شغللي|شغلنا|ولع|ولّع|ولعي|ولّعي|ولعلي|افتح|افتحي|فتح|شعل|شعلي|اشعل|أشعل) [لي]|(ممكن|تكدر|تگدر|تكدرين|تگدرين|اريد|أريد|اريدك|أريدك) (تشغل|تشغلي|تشغلين|تشغللي|تولع|تولعي|تفتح|تفتحي|تشعل))"
+  turn_off: "([<iq_please> ](طفي|طفّي|طف|اطفي|أطفي|إطفي|طفيلي|طفيلنا|سكر|سكّر|سد|سدي|سدلي|بند|بطل|بطّل|وكف|وكّف|وگف|اغلق|أغلق|غلق) [لي]|(ممكن|تكدر|تگدر|تكدرين|تگدرين|اريد|أريد|اريدك|أريدك) (تطفي|تطفين|تطفيلي|تسد|تسدي|تسكر))"
+  iq_please: "(بلا زحمة|بلا زحمه|من فضلك|لو سمحت|رجاء|رجاءً|فدوة|يلا|يالله|هسه|هسة)"
+  iq_tail: "(<iq_please>|عيوني|عيني|حبيبتي|سما)"
+  iq_all: "(كله|كلها|كلهن|كلهم)"
+  iq_here: "(الغرفة|بالغرفة|هنا|هنانا|هنانه)"
+  iq_it_on: "(شغلها|شغليها|شغلهن|ولعها|افتحها)"
+  iq_it_off: "(طفيها|طفيهن|سدها|سكرها)"
+  iq_ask: "(هسه|هسة|كلي|گلي|كليلي|گليلي|قولي|قوليلي)"
+  iq_when: "(اليوم|هسه|هسة|الآن|برة|بره)"
+  # الساعة تنسمع أحياناً "الساح"
+  iq_clock: "[ال](ساعة|ساعه|ساح|سعة)"
+  iq_set: "(خلي|خليلي|حط|حطي|سوي|صير|نزل|صعد)"
+  iq_temperature: "({iq_cool_digits:temperature}|{iq_cool_words:temperature}) [درجة]"
+  light: "[ال](ضو|ضوا|انارات|إنارات|إنارة|أضوية|أضواء|ضوة|ضوه|ضوء|اضواء|اضوية|ضوايات|لايت|لايتات|انارة|اضاءة|إضاءة|ضويه|نور|أنوار|انوار|لمبة|لمبات|كلوب|گلوب|كلوبات|گلوبات)"
   # Not named "in": that name replaces the rule Home Assistant's own sentences
   # use, and "شكد الساعة" became a command to run in an hour.
   iq_in: "(ب| ب| في | مال | مالت | يم | )"
-  cooling: "[ال](تبريد|سبلت|سبالت|مكيف|مكيفات)"
+  cooling: "[ال](تبريد|سبلت|سبالت|سبلتات|اسبلت|سبليت|مكيف|مكيفات|تكييف|كنديشن)"
   iq_timer_set: "(حط|حطي|سوي|سويلي|حطلي|ضبط|اضبط|ضبطلي|شغل|خلي) [لي]"
   iq_timer: "[ال](مؤقت|موقت|تايمر|منبه)"
   iq_minutes: "({iq_minutes_word:minutes}|({iq_digits:minutes}|{iq_number:minutes}) (دقيقة|دقايق|دقائق|دقيقه))"
