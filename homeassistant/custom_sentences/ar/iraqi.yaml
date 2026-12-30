@@ -9,14 +9,14 @@ intents:
       # شغل/ولع + اسم الجهاز (مثل: ولع انارة مخفية صالة)
       - sentences:
           - "<turn_on> [ال]{name}"
-          - "<turn_on> [ال]{name}<in>{area}"
+          - "<turn_on> [ال]{name}<iq_in>{area}"
         # التبريد إله تعريف خاص جوه، لأن التشغيل العادي ممكن يشغل تدفئة
         excludes_context:
           domain: climate
         response: iraqi_on
       # شغل الضوة بالصالة
       - sentences:
-          - "<turn_on> <light><in>{area}"
+          - "<turn_on> <light><iq_in>{area}"
         slots:
           domain: light
         response: iraqi_on
@@ -31,12 +31,12 @@ intents:
         response: iraqi_on
       # شغل إنارة المطبخ ثنين (الاسم البديل: إنارة واحد / إنارة ثنين)
       - sentences:
-          - "<turn_on> <light> [ب|مال ]{area} <first>"
+          - "<turn_on> <light> [ب|مال ]{area} <iq_first>"
         slots:
           name: "إنارة واحد"
         response: iraqi_on
       - sentences:
-          - "<turn_on> <light> [ب|مال ]{area} <second>"
+          - "<turn_on> <light> [ب|مال ]{area} <iq_second>"
         slots:
           name: "إنارة ثنين"
         response: iraqi_on
@@ -45,12 +45,12 @@ intents:
     data:
       - sentences:
           - "<turn_off> [ال]{name}"
-          - "<turn_off> [ال]{name}<in>{area}"
+          - "<turn_off> [ال]{name}<iq_in>{area}"
         excludes_context:
           domain: climate
         response: iraqi_off
       - sentences:
-          - "<turn_off> <light><in>{area}"
+          - "<turn_off> <light><iq_in>{area}"
         slots:
           domain: light
         response: iraqi_off
@@ -64,12 +64,12 @@ intents:
         response: iraqi_off
       # طفي إنارة المطبخ ثنين
       - sentences:
-          - "<turn_off> <light> [ب|مال ]{area} <first>"
+          - "<turn_off> <light> [ب|مال ]{area} <iq_first>"
         slots:
           name: "إنارة واحد"
         response: iraqi_off
       - sentences:
-          - "<turn_off> <light> [ب|مال ]{area} <second>"
+          - "<turn_off> <light> [ب|مال ]{area} <iq_second>"
         slots:
           name: "إنارة ثنين"
         response: iraqi_off
@@ -94,7 +94,7 @@ intents:
             slot: true
         response: cooling_started
       - sentences:
-          - "<turn_on> <cooling><in>[ال]{area}"
+          - "<turn_on> <cooling><iq_in>[ال]{area}"
         slots:
           turn: "on"
         response: cooling_started
@@ -107,7 +107,7 @@ intents:
             slot: true
         response: cooling_stopped
       - sentences:
-          - "<turn_off> <cooling><in>[ال]{area}"
+          - "<turn_off> <cooling><iq_in>[ال]{area}"
         slots:
           turn: "off"
         response: cooling_stopped
@@ -176,6 +176,15 @@ intents:
           - "<iq_timer_set> <iq_timer> [ل|مال|بعد|لمدة ] <iq_hours> و[ ]<iq_minutes>"
         response: default
 
+  HassGetCurrentTime:
+    data:
+      - sentences:
+          - "<iq_how_much> [هي|صارت|صار|هسه|هسة] [ال]ساعة [هي|صارت|هسه|هسة|الآن]"
+          - "[ال]ساعة [هسه|هسة|صارت] <iq_how_much> [صارت|هسه|هسة|الآن]"
+          - "(<iq_how_much>|شنو) [ال]وقت [هسه|هسة|الآن]"
+          - "[ال]وقت [هسه|هسة] <iq_how_much>"
+        response: iraqi_time
+
   HassGetWeather:
     data:
       # وصف الجو، بدون رقم حتى يطلع تسجيل
@@ -227,6 +236,14 @@ responses:
       iraqi_who: "أني سما، مساعدة البيت"
     HassStartTimer:
       default: "ضبطت المؤقت"
+    HassGetCurrentTime:
+      # لأقرب خمس دقايق، حتى تنحفظ كل الأوقات كتسجيلات (144 جملة)
+      iraqi_time: >-
+        {% set hours = ['اثنعش', 'وحدة', 'ثنتين', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'إحدعش'] %}
+        {% set parts = ['', ' وخمسة', ' وعشرة', ' وربع', ' وثلث', ' ونص إلا خمسة', ' ونص', ' ونص وخمسة', ' إلا ثلث', ' إلا ربع', ' إلا عشرة', ' إلا خمسة'] %}
+        {% set step = ((slots.time.hour * 60 + slots.time.minute + 2) // 5) %}
+        {% set part = step % 12 %}
+        الساعة {{ hours[(step // 12 + (1 if part >= 8 else 0)) % 12] }}{{ parts[part] }}
     HassGetWeather:
       iraqi_degrees: "{{ state.attributes.get('temperature') | float(0) | round(0) | int }} درجة"
       iraqi_sky: >-
@@ -342,12 +359,15 @@ lists:
         out: 2
 
 expansion_rules:
-  first: "(واحد|وحدة|1)"
-  second: "(ثنين|اثنين|2)"
+  iq_how_much: "(شكد|شگد|شقد|اشكد|اشگد|إشكد|بيش|ابيش|كم|جم|چم)"
+  iq_first: "(واحد|وحدة|1)"
+  iq_second: "(ثنين|اثنين|2)"
   turn_on: "(شغل|شغّل|شغلي|شغّلي|ولع|ولّع|ولعي|ولّعي|افتح|فتح|اشعل)"
   turn_off: "(طفي|طفّي|اطفي|سكر|سكّر|بند|بطل|بطّل|وكف|وكّف)"
   light: "[ال](ضو|ضوا|انارات|إنارات|إنارة|أضوية|أضواء|ضوة|ضوه|ضوء|اضواء|اضوية|ضوايات|لايت|لايتات|انارة|اضاءة)"
-  in: "(ب| ب| في | مال | مالت | يم | )"
+  # Not named "in": that name replaces the rule Home Assistant's own sentences
+  # use, and "شكد الساعة" became a command to run in an hour.
+  iq_in: "(ب| ب| في | مال | مالت | يم | )"
   cooling: "[ال](تبريد|سبلت|سبالت|مكيف|مكيفات)"
   iq_timer_set: "(حط|حطي|سوي|سويلي|حطلي|ضبط|اضبط|ضبطلي|شغل|خلي) [لي]"
   iq_timer: "[ال](مؤقت|موقت|تايمر|منبه)"
