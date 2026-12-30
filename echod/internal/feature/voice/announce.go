@@ -9,8 +9,10 @@ import (
 
 	esphome "github.com/ygelfand/go-esphome-device"
 
+	"github.com/HuskerMinion/techo5/echod/internal/config"
 	"github.com/HuskerMinion/techo5/echod/internal/feature/media"
 	"github.com/HuskerMinion/techo5/echod/internal/feature/phone"
+	"github.com/HuskerMinion/techo5/echod/internal/feature/remind"
 	"github.com/HuskerMinion/techo5/echod/internal/hardware/speaker"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/safe"
 )
@@ -19,6 +21,17 @@ import (
 // read loop: fetching and playing must not block it.
 func (t *conversation) announce(a esphome.Announce) {
 	slog.Info("announce", "text", a.Text, "start_conversation", a.StartConversation)
+	// Dropped before anything else is touched, so a turn or music carries on as if it never came. Home
+	// Assistant waits for the end of every announcement, so it is still told, as one not heard.
+	if !a.StartConversation && config.Get().Speaker.HushesAnnouncements(t.now()) && !remind.Asked(a.Text) {
+		slog.Info("announcement silenced: quiet hours")
+		safe.Go("announce", func() {
+			if err := t.ha.ReplyFinished(false); err != nil {
+				slog.Error("reporting the announcement failed", "err", err)
+			}
+		})
+		return
+	}
 	// One that asks for an answer is a question to whoever is here: its words go on the screen.
 	asks := a.StartConversation && a.Text != ""
 	var questionID uint64

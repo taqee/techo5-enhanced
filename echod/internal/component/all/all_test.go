@@ -172,6 +172,7 @@ var registered = []string{
 	"phone_ring_sound",
 	"purge_cache",
 	"quiet_hours",
+	"quiet_hours_silence_announcements",
 	"radar_source",
 	"radio_artist",
 	"radio_station",

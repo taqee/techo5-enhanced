@@ -27,6 +27,7 @@ import (
 	esphome "github.com/ygelfand/go-esphome-device"
 
 	"github.com/HuskerMinion/techo5/echod/internal/component"
+	"github.com/HuskerMinion/techo5/echod/internal/config"
 	"github.com/HuskerMinion/techo5/echod/internal/feature/busy"
 	"github.com/HuskerMinion/techo5/echod/internal/feature/media"
 	"github.com/HuskerMinion/techo5/echod/internal/hardware/speaker"
@@ -617,6 +618,15 @@ func ambientTarget(light float64) float64 {
 		6+20*math.Pow(math.Log10(1+light), 1.5)))
 }
 
+// quietLevel is the brightness in quiet hours: never over the night brightness, for a clock beside a
+// bed, and left alone when the room or the settings already have it lower.
+func quietLevel(level float64, nightBrt int, quiet bool) float64 {
+	if quiet {
+		return math.Min(level, float64(nightBrt))
+	}
+	return level
+}
+
 func (m *Matrix) Run(ctx context.Context) error {
 	frames, err := findFrames()
 	if err != nil {
@@ -757,6 +767,7 @@ func (m *Matrix) Run(ctx context.Context) error {
 			if nightMode {
 				level = float64(nightBrt)
 			}
+			level = quietLevel(level, nightBrt, config.Quiet())
 
 			// Preserve fractional brightness in low-current mode.
 			if math.Abs(level-lastLevel) >= 0.1 || lastBrt <= 0 {

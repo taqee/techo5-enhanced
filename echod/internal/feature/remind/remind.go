@@ -229,6 +229,7 @@ func SayOr(words string, unheard func()) { sayVia(words, unheard) }
 func sayThroughHA(label string) { sayVia(label, nil) }
 
 func sayVia(label string, unheard func()) {
+	asked.note(label, time.Now())
 	component.CallService.Emit(component.Call{
 		Service:   "assist_satellite.announce",
 		Data:      map[string]string{"entity_id": satellite(), "message": label},
@@ -236,6 +237,44 @@ func sayVia(label string, unheard func()) {
 		Unheard:   unheard,
 	})
 }
+
+// asked is what this device last asked Home Assistant to say here, by its words: Home Assistant hands
+// them back as an announcement like any other, and quiet hours that silence the house's announcements
+// must not silence a reminder or an alarm's label.
+var asked askedWords
+
+// askedFor is how long after asking its announcement is still taken for ours: the time a slow speech
+// engine needs to make the words.
+const askedFor = time.Minute
+
+type askedWords struct {
+	mu sync.Mutex
+	at map[string]time.Time
+}
+
+func (a *askedWords) note(words string, now time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.at == nil {
+		a.at = map[string]time.Time{}
+	}
+	for w, t := range a.at {
+		if now.Sub(t) > askedFor {
+			delete(a.at, w)
+		}
+	}
+	a.at[strings.TrimSpace(words)] = now
+}
+
+func (a *askedWords) has(words string, now time.Time) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t, ok := a.at[strings.TrimSpace(words)]
+	return ok && now.Sub(t) <= askedFor
+}
+
+// Asked is whether this device itself asked for words to be said, just now.
+func Asked(words string) bool { return asked.has(words, time.Now()) }
 
 // satellite is this device's assist satellite in Home Assistant. First the one whose device bears this
 // device's name, which holds in any language (#294): Home Assistant names the entity in its own, so on a

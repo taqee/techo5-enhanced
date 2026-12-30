@@ -24,7 +24,7 @@ const quietOff = "Off"
 
 // quietWindows are the hours offered. The same set the settings screen offers, in the same order, so
 // a house setting this in two places sees one list.
-var quietWindows = []string{"22-7", "22-6", "23-7", "0-7", "21-7", "23-8"}
+var quietWindows = []string{"22-7", "22-6", "23-7", "0-7", "21-7", "23-8", "22-10"}
 
 // quietLabel is a window as the list says it: "10 PM – 7 AM", or in whole hours on a 24-hour clock.
 func quietLabel(window string) string {
@@ -83,4 +83,24 @@ func restoreQuiet(sel *esphome.Select, c config.Config) {
 	}
 	sel.Set(want)
 	slog.Info("restored", "what", "quiet_hours", "using", c.Speaker.QuietHours)
+}
+
+func newQuietAnnouncements() *esphome.Switch {
+	sw := &esphome.Switch{
+		Base: esphome.Base{
+			ObjectID: "quiet_hours_silence_announcements",
+			Name:     "Quiet hours silence announcements",
+			Icon:     "mdi:bell-sleep",
+			Category: esphome.CategoryConfig,
+		},
+	}
+	sw.OnCommand = func(on bool) {
+		if err := config.Set().Speaker().QuietAnnouncements(on); err != nil {
+			slog.Error("saving a setting failed", "setting", sw.ObjectID, "err", err)
+			return
+		}
+		sw.Set(on)
+		slog.Info("setting changed", "setting", sw.ObjectID, "using", on)
+	}
+	return sw
 }
